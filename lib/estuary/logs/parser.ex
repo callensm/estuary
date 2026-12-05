@@ -1,11 +1,12 @@
 defmodule Estuary.Logs.Parser do
   alias Estuary.Logs.Invocation
+  alias Estuary.Logs.Invocation.ComputeUnits
 
   @invoke_regex ~r/^Program (\w+) invoke \[(\d+)\]$/
   @consumed_regex ~r/^Program (\w+) consumed (\d+) of (\d+) compute units$/
-  @return_regex ~r/^Program return: (\w+) (.+)$/
   @success_regex ~r/^Program (\w+) success$/
   @failed_regex ~r/^Program (\w+) failed: (.+)$/
+  @return_regex ~r/^Program return: (\w+) (.+)$/
   @log_prefix "Program log: "
   @data_prefix "Program data: "
 
@@ -31,21 +32,23 @@ defmodule Estuary.Logs.Parser do
 
       m = Regex.run(@success_regex, line) ->
         [_, program_id] = m
-        close_frame(completed, stack, program_id, :success, nil)
+        close_frame(completed, stack, program_id, :success)
 
       m = Regex.run(@failed_regex, line) ->
         [_, program_id, error] = m
-        close_frame(completed, stack, program_id, :failed, error)
+        close_frame(completed, stack, program_id, {:failed, reason: error})
 
       m = Regex.run(@consumed_regex, line) ->
         [_, _program_id, consumed, limit] = m
 
         stack =
-          update_top(stack, fn f ->
+          update_top(stack, fn inv ->
             %{
-              f
-              | compute_units_consumed: String.to_integer(consumed),
-                compute_units_limit: String.to_integer(limit)
+              inv
+              | compute_units: %ComputeUnits{
+                  consumed: String.to_integer(consumed),
+                  limit: String.to_integer(limit)
+                }
             }
           end)
 
@@ -55,8 +58,8 @@ defmodule Estuary.Logs.Parser do
         [_, program_id, data] = m
 
         stack =
-          update_top(stack, fn f ->
-            %{f | return_data: {program_id, safe_decode64(data)}}
+          update_top(stack, fn inv ->
+            %{inv | return_data: {program_id, safe_decode64(data)}}
           end)
 
         {completed, stack}
@@ -64,12 +67,22 @@ defmodule Estuary.Logs.Parser do
       String.starts_with?(line, @data_prefix) ->
         b64 = String.trim_leading(line, @data_prefix)
         decoded = safe_decode64(b64)
-        stack = update_top(stack, fn f -> %{f | data: [decoded | f.data]} end)
+
+        stack =
+          update_top(stack, fn inv ->
+            %{inv | data: [decoded | inv.data]}
+          end)
+
         {completed, stack}
 
       String.starts_with?(line, @log_prefix) ->
         msg = String.trim_leading(line, @log_prefix)
-        stack = update_top(stack, fn f -> %{f | logs: [msg | f.logs]} end)
+
+        stack =
+          update_top(stack, fn inv ->
+            %{inv | logs: [msg | inv.logs]}
+          end)
+
         {completed, stack}
 
       true ->
@@ -77,8 +90,8 @@ defmodule Estuary.Logs.Parser do
     end
   end
 
-  defp close_frame(completed, [top | rest], _program_id, status, error) do
-    closed = finalize(%{top | status: status, error: error})
+  defp close_frame(completed, [top | rest], _program_id, status) do
+    closed = finalize(%{top | status: status})
 
     case rest do
       [parent | grandparents] ->
@@ -90,14 +103,14 @@ defmodule Estuary.Logs.Parser do
     end
   end
 
-  defp close_frame(completed, [], _program_id, _status, _error), do: {completed, []}
+  defp close_frame(completed, [], _program_id, _status), do: {completed, []}
 
-  defp finalize(%Invocation{} = frame) do
+  defp finalize(invocation) do
     %{
-      frame
-      | logs: Enum.reverse(frame.logs),
-        data: Enum.reverse(frame.data),
-        children: Enum.reverse(frame.children)
+      invocation
+      | logs: Enum.reverse(invocation.logs),
+        data: Enum.reverse(invocation.data),
+        children: Enum.reverse(invocation.children)
     }
   end
 

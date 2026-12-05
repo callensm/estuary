@@ -5,19 +5,29 @@ defmodule Estuary.Logs.Invocation do
   Nested (CPI) calls appear in `children`.
   """
 
-  @type status :: :success | :failed | :unknown
+  defmodule ComputeUnits do
+    @enforce_keys [:consumed, :limit]
+    defstruct [:consumed, :limit]
+
+    @type t :: %__MODULE__{
+            consumed: non_neg_integer(),
+            limit: pos_integer()
+          }
+  end
+
+  @type return_data :: {String.t(), binary()}
+  @type status :: :success | {:failed, reason :: String.t()}
 
   @type t :: %__MODULE__{
-          anchor_events: [map()] | nil,
-          children: [t()],
-          compute_units_consumed: non_neg_integer() | nil,
-          compute_units_limit: non_neg_integer() | nil,
-          data: [binary()],
-          depth: non_neg_integer(),
-          error: String.t() | nil,
-          logs: [String.t()],
           program_id: String.t(),
-          status: status()
+          depth: non_neg_integer(),
+          status: status() | nil,
+          compute_units: ComputeUnits.t() | nil,
+          logs: [String.t()],
+          data: [binary()],
+          anchor_events: [map()] | nil,
+          return_data: return_data() | nil,
+          children: [t()]
         }
 
   @derive Jason.Encoder
@@ -25,13 +35,12 @@ defmodule Estuary.Logs.Invocation do
   defstruct [
     :program_id,
     :depth,
-    status: :unknown,
-    anchor_events: nil,
+    status: nil,
+    compute_units: nil,
+    logs: [],
     data: [],
-    error: nil,
-    children: [],
-    compute_units_consumed: nil,
-    compute_units_limit: nil,
-    logs: []
+    anchor_events: nil,
+    return_data: nil,
+    children: []
   ]
 end

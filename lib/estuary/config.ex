@@ -20,8 +20,9 @@ defmodule Estuary.Config do
       map: %{
         "id" => [required: true, type: :string],
         "idl" => [nullable: true, type: :string],
-        "log_notification" => [nullable: true, type: :boolean],
-        "program_notification" => [nullable: true, type: :boolean]
+        "account_notifications" => [nullable: true, type: :string],
+        "log_notifications" => [nullable: true, type: :boolean],
+        "program_notifications" => [nullable: true, type: :boolean]
       }
     ],
     "sinks" => [
@@ -118,6 +119,7 @@ defmodule Estuary.Config do
     %{
       id: id,
       idl: Map.get(program, "idl") |> Idl.load!(),
+      account_notifications: Map.get(program, "account_notifications"),
       log_notifications: Map.get(program, "log_notifications", false),
       program_notifications: Map.get(program, "program_notifications", false)
     }

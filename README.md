@@ -44,6 +44,7 @@ program:
   # Replace with your program id once this is running.
   id: "11111111111111111111111111111111"
   idl: ./idl.json
+  account_notifications: "11111111111111111111111111111111"
   log_notifications: true
   program_notifications: false
 

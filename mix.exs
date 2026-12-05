@@ -34,7 +34,9 @@ defmodule Estuary.MixProject do
       {:saxy, "~> 1.1.0"},
       {:validate, "~> 1.3.1"},
       {:websockex, "~> 0.5.1"},
-      {:yaml_elixir, "~> 2.12.2"}
+      {:yaml_elixir, "~> 2.12.2"},
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
     ]
   end
 

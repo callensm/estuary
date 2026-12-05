@@ -41,10 +41,7 @@ defmodule Estuary.Sink.Impl.Rabbitmq do
          {:ok, conn} <- AMQP.Connection.open(connection_opts(opts)),
          {:ok, chan} <- AMQP.Channel.open(conn) do
       if truthy?(Map.get(opts, "declare", true)) do
-        case declare(chan, opts, target) do
-          :ok -> {:ok, %{conn: conn, chan: chan, target: target}}
-          {:error, reason} -> {:error, reason}
-        end
+        init_declare(conn, chan, opts, target)
       else
         {:ok, %{conn: conn, chan: chan, target: target}}
       end
@@ -118,6 +115,13 @@ defmodule Estuary.Sink.Impl.Rabbitmq do
   end
 
   defp build_target(_opts), do: {:error, :missing_queue_or_exchange}
+
+  defp init_declare(conn, chan, opts, target) do
+    case declare(chan, opts, target) do
+      :ok -> {:ok, %{conn: conn, chan: chan, target: target}}
+      {:error, reason} -> {:error, reason}
+    end
+  end
 
   defp declare(chan, opts, %{queue: queue}) when is_binary(queue) do
     with {:ok, _info} <-

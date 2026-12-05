@@ -24,7 +24,7 @@ defmodule Estuary.Sink.Impl.Webhook do
   @impl true
   def handle_event(notification, state) do
     body = Jason.encode!(notification)
-    options = [:with_body, {:recv_timeout, state.timeout, {:connect_timeout, state.timeout}}]
+    options = [:with_body, {:recv_timeout, state.timeout}, {:connect_timeout, state.timeout}]
 
     case :hackney.post(state.url, state.headers, body, options) do
       {:ok, status, _headers, _body} when status in 200..299 ->

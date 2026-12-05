@@ -36,7 +36,7 @@ defmodule Estuary.Logs.Parser do
 
       m = Regex.run(@failed_regex, line) ->
         [_, program_id, error] = m
-        close_frame(completed, stack, program_id, {:failed, reason: error})
+        close_frame(completed, stack, program_id, {:failed, error})
 
       m = Regex.run(@consumed_regex, line) ->
         [_, _program_id, consumed, limit] = m

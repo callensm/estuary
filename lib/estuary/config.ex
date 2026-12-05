@@ -41,6 +41,7 @@ defmodule Estuary.Config do
   @type program_config :: %{
           id: String.t(),
           idl: Idl.t() | nil,
+          account_notifications: String.t() | nil,
           log_notifications: boolean(),
           program_notifications: boolean()
         }

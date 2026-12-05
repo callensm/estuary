@@ -37,7 +37,8 @@ defmodule Estuary.Sink.Impl.Rabbitmq do
 
   @impl true
   def init(opts) do
-    with {:ok, target} <- build_target(opts),
+    with :ok <- validate(opts),
+         {:ok, target} <- build_target(opts),
          {:ok, conn} <- AMQP.Connection.open(connection_opts(opts)),
          {:ok, chan} <- AMQP.Channel.open(conn) do
       if truthy?(Map.get(opts, "declare", true)) do

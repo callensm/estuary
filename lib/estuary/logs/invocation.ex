@@ -6,16 +6,17 @@ defmodule Estuary.Logs.Invocation do
   """
 
   defmodule ComputeUnits do
-    @enforce_keys [:consumed, :limit]
-    defstruct [:consumed, :limit]
-
     @type t :: %__MODULE__{
             consumed: non_neg_integer(),
             limit: pos_integer()
           }
+
+    @derive Jason.Encoder
+    @enforce_keys [:consumed, :limit]
+    defstruct [:consumed, :limit]
   end
 
-  @type return_data :: {String.t(), binary()}
+  @type return_data :: {program_id :: String.t(), data :: binary()}
   @type status :: :success | {:failed, reason :: String.t()}
 
   @type t :: %__MODULE__{

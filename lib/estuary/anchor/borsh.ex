@@ -45,6 +45,9 @@ defmodule Estuary.Anchor.Borsh do
   defp decode_type(<<value::little-unsigned-size(64), rest::binary>>, "u64", _types),
     do: {:ok, value, rest}
 
+  defp decode_type(<<value::little-unsigned-size(128), rest::binary>>, "u128", _types),
+    do: {:ok, value, rest}
+
   defp decode_type(<<value::little-signed-size(8), rest::binary>>, "i8", _types),
     do: {:ok, value, rest}
 

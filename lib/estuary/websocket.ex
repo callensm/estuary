@@ -155,7 +155,7 @@ defmodule Estuary.WebSocket do
          state
        ) do
     notification =
-      Notification.Program.from_json(context, value)
+      Notification.Account.from_json(state.program.account_notifications, context, value)
       |> Account.enrich_notification(state.program.idl)
 
     Estuary.Dispatcher.broadcast(notification)

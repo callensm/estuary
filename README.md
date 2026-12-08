@@ -18,7 +18,7 @@ Subscribes over standard RPC websockets and fans out to stdout, files, webhooks,
 
 Estuary is a single binary you run next to your app. It connects to any Solana RPC websocket and:
 
-- Subscribes with `logsSubscribe` and `programSubscribe` (no Geyser plugin, no validator access, no paid streaming product required). An `accountSubscribe` path exists in the client but is not wired up from the config file in v0.2.1.
+- Subscribes with `logsSubscribe` and `programSubscribe` (no Geyser plugin, no validator access, no paid streaming product required). An `accountSubscribe` path exists in the client but is not wired up from the config file in v0.2.3.
 - Parses program log lines into an invocation tree, including CPI children, compute-unit usage, and `Program log:` / `Program data:` payloads
 - Decodes Anchor events and account state with Borsh when you give it an IDL
 - Writes each notification to one or more configured sinks at the same time
@@ -68,28 +68,28 @@ sinks:
 
 ### Docker
 
-Image: [`mcallens/estuary:0.2.1`](https://hub.docker.com/r/mcallens/estuary). The container working directory is `/estuary` and the default command is `bin/estuary start`, which stays in the foreground.
+Image: [`mcallens/estuary:0.2.3`](https://hub.docker.com/r/mcallens/estuary). The container working directory is `/estuary` and the default command is `bin/estuary start`, which stays in the foreground.
 
 ```bash
 docker run --rm \
   -v "$(pwd):/work:ro" \
   -w /work \
-  mcallens/estuary:0.2.1
+  mcallens/estuary:0.2.3
 ```
 
 Or set the path explicitly: `-e ESTUARY_CONFIG=/work/.estuaryrc.yaml`.
 
 ### Release binary
 
-v0.2.1 ships `linux-amd64`, `linux-arm64`, and `macos-arm64` tarballs (no macOS Intel or Windows build). Each has a matching `.sha256` file.
+v0.2.3 ships `linux-amd64`, `linux-arm64`, and `macos-arm64` tarballs (no macOS Intel or Windows build). Each has a matching `.sha256` file.
 
 ```bash
 # Pick the asset for your platform:
-#   estuary-0.2.1-linux-amd64.tar.gz
-#   estuary-0.2.1-linux-arm64.tar.gz
-#   estuary-0.2.1-macos-arm64.tar.gz
-ASSET=estuary-0.2.1-linux-amd64.tar.gz
-BASE=https://github.com/callensm/estuary/releases/download/v0.2.1
+#   estuary-0.2.3-linux-amd64.tar.gz
+#   estuary-0.2.3-linux-arm64.tar.gz
+#   estuary-0.2.3-macos-arm64.tar.gz
+ASSET=estuary-0.2.3-linux-amd64.tar.gz
+BASE=https://github.com/callensm/estuary/releases/download/v0.2.3
 
 curl -sSLO "$BASE/$ASSET" -sSLO "$BASE/$ASSET.sha256"
 sha256sum -c "$ASSET.sha256"          # macOS: shasum -a 256 -c "$ASSET.sha256"
@@ -214,7 +214,7 @@ Estuary reads YAML from, in order: the file in `ESTUARY_CONFIG` (if that path ex
 | `program.idl` | — | yes in practice | — | Path to an Anchor IDL JSON file. The README used to call this optional, but `Idl.load!` is always called and a missing path will crash startup. Use a stub IDL if you have none. |
 | `program.log_notifications` | — | no | `false` | When `true`, subscribe via `logsSubscribe`. |
 | `program.program_notifications` | — | no | `false` | When `true`, subscribe via `programSubscribe` for accounts owned by `program.id`. |
-| `program.account_notifications` | — | — | — | Appears in the sample YAML and in the websocket client (`accountSubscribe` when the value is a pubkey string). **Not loaded from config in v0.2.1**, so setting it has no effect. |
+| `program.account_notifications` | — | — | — | Appears in the sample YAML and in the websocket client (`accountSubscribe` when the value is a pubkey string). **Not loaded from config in v0.2.3**, so setting it has no effect. |
 | `sinks` | `ESTUARY_SINK_TYPE` (when `sinks` is omitted or empty) | one sink required | `stdout` if `sinks` is omitted | List of sink maps. Must include at least one entry, or set `ESTUARY_SINK_TYPE` to `stdout`, `file`, `webhook`, `sqs`, `pubsub`, or `rabbitmq` and use the per-sink env vars below. |
 
 ### Sinks
@@ -272,7 +272,7 @@ Publishes to a Google Cloud Pub/Sub topic over HTTP.
 | `credentials_file` | `GOOGLE_APPLICATION_CREDENTIALS` | no in the schema; needed in practice | — | Path to a JSON file. The client reads this file and expects an `access_token` field. That is not a standard GCP service-account JSON document, and a static token will expire. |
 | `host` | `ESTUARY_PUBSUB_HOST` | no | `https://pubsub.googleapis.com` | Override for the emulator, e.g. `http://localhost:8085`. |
 
-Prefer YAML for Pub/Sub in v0.2.1. The env-var path currently builds option keys as atoms, while the sink reads string keys.
+Prefer YAML for Pub/Sub in v0.2.3. The env-var path currently builds option keys as atoms, while the sink reads string keys.
 
 #### `rabbitmq`
 
@@ -292,16 +292,6 @@ Publishes JSON to a queue (default exchange) or to a named exchange with a routi
 | `routing_key` | `ESTUARY_RABBITMQ_ROUTING_KEY` | required with `exchange` | — | |
 | `durable` | `ESTUARY_RABBITMQ_DURABLE` | no | `true` | Used when declaring the queue or exchange. |
 | `declare` | `ESTUARY_RABBITMQ_DECLARE` | no | `true` | When `true`, the queue or exchange is declared on startup. |
-
-## Roadmap
-
-Possible next work, not scheduled:
-
-- Kafka sink (mentioned in the sink behaviour module, not implemented)
-- Postgres sink
-- Multiple program ids (and multiple account subscriptions) in one process
-- Optional Yellowstone gRPC / LaserStream source alongside RPC websockets
-- Websocket reconnect on disconnect (the client currently logs the drop and does not resubscribe)
 
 ## Contributing
 

@@ -18,6 +18,8 @@ defmodule Estuary.Logs.Parser do
     |> Enum.reverse()
   end
 
+  @spec process_line(String.t(), {[Invocation.t()], [Invocation.t()]}) ::
+          {[Invocation.t()], [Invocation.t()]}
   defp process_line(line, {completed, stack}) do
     cond do
       m = Regex.run(@invoke_regex, line) ->
@@ -55,22 +57,21 @@ defmodule Estuary.Logs.Parser do
         {completed, stack}
 
       m = Regex.run(@return_regex, line) ->
-        [_, program_id, data] = m
+        [_, program_id, b64_data] = m
 
         stack =
           update_top(stack, fn inv ->
-            %{inv | return_data: {program_id, safe_decode64(data)}}
+            %{inv | return_data: {program_id, b64_data}}
           end)
 
         {completed, stack}
 
       String.starts_with?(line, @data_prefix) ->
-        b64 = String.trim_leading(line, @data_prefix)
-        decoded = safe_decode64(b64)
+        b64_data = String.trim_leading(line, @data_prefix)
 
         stack =
           update_top(stack, fn inv ->
-            %{inv | data: [decoded | inv.data]}
+            %{inv | data: [b64_data | inv.data]}
           end)
 
         {completed, stack}
@@ -90,6 +91,8 @@ defmodule Estuary.Logs.Parser do
     end
   end
 
+  @spec close_frame([Invocation.t()], [Invocation.t()], String.t(), Invocation.status()) ::
+          {[Invocation.t()], [Invocation.t()]}
   defp close_frame(completed, [top | rest], _program_id, status) do
     closed = finalize(%{top | status: status})
 
@@ -105,6 +108,7 @@ defmodule Estuary.Logs.Parser do
 
   defp close_frame(completed, [], _program_id, _status), do: {completed, []}
 
+  @spec finalize(Invocation.t()) :: Invocation.t()
   defp finalize(invocation) do
     %{
       invocation
@@ -114,13 +118,7 @@ defmodule Estuary.Logs.Parser do
     }
   end
 
+  @spec update_top([Invocation.t()], (Invocation.t() -> Invocation.t())) :: [Invocation.t()]
   defp update_top([top | rest], fun), do: [fun.(top) | rest]
   defp update_top([], _fun), do: []
-
-  defp safe_decode64(b64) do
-    case Base.decode64(b64) do
-      {:ok, bin} -> bin
-      :error -> b64
-    end
-  end
 end

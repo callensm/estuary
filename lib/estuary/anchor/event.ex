@@ -1,7 +1,6 @@
 defmodule Estuary.Anchor.Event do
   alias Estuary.Anchor.Borsh
   alias Estuary.Anchor.Idl
-  alias Estuary.Logs.Invocation
   alias Estuary.Notification.Logs
 
   @spec discriminator(map(), String.t()) :: binary()
@@ -19,7 +18,7 @@ defmodule Estuary.Anchor.Event do
     %{logs | invocations: invs}
   end
 
-  defp enrich_invocation(%Invocation{} = invocation, idl) do
+  defp enrich_invocation(invocation, idl) do
     events =
       Enum.map(invocation.data, &decode(&1, idl))
       |> Enum.flat_map(fn

@@ -1,20 +1,35 @@
 defmodule Estuary.Anchor.Account do
   alias Estuary.Anchor.Borsh
   alias Estuary.Anchor.Idl
+  alias Estuary.Notification.Account
   alias Estuary.Notification.Program
 
-  @spec enrich_notification(Program.t(), Idl.t() | nil) :: Program.t()
+  @spec enrich_notification(Account.t() | Program.t(), Idl.t() | nil) :: Program.t()
   def enrich_notification(%Program{data: {data, encoding}} = program, idl)
       when is_binary(data) and not is_nil(idl) do
     case encoding do
       "base64" ->
-        case decode_b64(safe_decode64(data), idl) do
+        case decode_bytes(safe_decode64(data), idl) do
           {:ok, _name, state} -> %{program | anchor_state: state}
           _ -> program
         end
 
       _ ->
         program
+    end
+  end
+
+  def enrich_notification(%Account{data: {data, encoding}} = account, idl)
+      when is_binary(data) and not is_nil(idl) do
+    case encoding do
+      "base64" ->
+        case decode_bytes(safe_decode64(data), idl) do
+          {:ok, _name, state} -> %{account | anchor_state: state}
+          _ -> account
+        end
+
+      _ ->
+        account
     end
   end
 
@@ -29,7 +44,7 @@ defmodule Estuary.Anchor.Account do
     |> binary_part(0, 8)
   end
 
-  defp decode_b64(<<disc::binary-size(8), body::binary>>, %{
+  defp decode_bytes(<<disc::binary-size(8), body::binary>>, %{
          accounts: accounts,
          types: types
        }) do
@@ -45,7 +60,7 @@ defmodule Estuary.Anchor.Account do
     end
   end
 
-  defp decode_b64(data, _idl), do: {:error, {:payload_too_short, byte_size(data)}}
+  defp decode_bytes(data, _idl), do: {:error, {:payload_too_short, byte_size(data)}}
 
   defp safe_decode64(b64) when is_binary(b64) do
     case Base.decode64(b64) do

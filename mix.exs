@@ -25,18 +25,18 @@ defmodule Estuary.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:amqp, "~> 4.1.1"},
-      {:b58, "~> 1.0.3"},
-      {:ex_aws, "~> 2.1"},
-      {:ex_aws_sqs, "~> 3.4.0"},
-      {:hackney, "~> 1.9"},
-      {:jason, "~> 1.4.0"},
-      {:saxy, "~> 1.1.0"},
-      {:validate, "~> 1.3.1"},
-      {:websockex, "~> 0.5.1"},
-      {:yaml_elixir, "~> 2.12.2"},
+      {:amqp, "~> 4.3"},
+      {:b58, "~> 1.0"},
+      {:ex_aws, "~> 2.6"},
+      {:ex_aws_sqs, "~> 3.5"},
+      {:hackney, "~> 1.17"},
+      {:jason, "~> 1.4"},
+      {:saxy, "~> 1.7"},
+      {:validate, "~> 1.3"},
+      {:websockex, "~> 0.5"},
+      {:yaml_elixir, "~> 2.13"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]
   end
 

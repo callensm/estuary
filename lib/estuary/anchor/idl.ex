@@ -19,10 +19,9 @@ defmodule Estuary.Anchor.Idl do
           types: %{String.t() => map()}
         }
 
-  @spec load!(String.t()) :: t()
-  def load!(path) do
-    File.read!(path) |> Jason.decode!() |> from_map()
-  end
+  @spec load!(String.t() | nil) :: t() | nil
+  def load!(nil), do: nil
+  def load!(path), do: File.read!(path) |> Jason.decode!() |> from_map()
 
   @spec from_map(map()) :: t()
   def from_map(idl) do

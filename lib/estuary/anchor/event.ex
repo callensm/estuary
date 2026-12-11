@@ -20,7 +20,7 @@ defmodule Estuary.Anchor.Event do
 
   defp enrich_invocation(invocation, idl) do
     events =
-      Enum.map(invocation.data, &decode(&1, idl))
+      Enum.map(invocation.data, &(safe_decode_b64(&1) |> decode(idl)))
       |> Enum.flat_map(fn
         {:ok, name, fields} -> [%{event: name, fields: fields}]
         {:unknown, _disc} -> []
@@ -48,6 +48,12 @@ defmodule Estuary.Anchor.Event do
   end
 
   defp decode(_payload, nil), do: {:error, :missing_idl}
-
   defp decode(payload, _idl), do: {:error, {:payload_too_short, byte_size(payload)}}
+
+  defp safe_decode_b64(data) when is_binary(data) do
+    case Base.decode64(data) do
+      {:ok, bin} -> bin
+      :error -> data
+    end
+  end
 end

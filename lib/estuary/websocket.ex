@@ -11,10 +11,8 @@ defmodule Estuary.WebSocket do
 
   require Logger
 
-  alias Estuary.Anchor.Event
-  alias Estuary.Anchor.Account
   alias Estuary.Config
-  alias Estuary.Notification
+  alias Estuary.Pipeline
   alias Estuary.WebSocket.State
 
   @account_subscription_request_id 1
@@ -154,12 +152,7 @@ defmodule Estuary.WebSocket do
          %{"params" => %{"result" => %{"context" => context, "value" => value}}},
          state
        ) do
-    notification =
-      Notification.Account.from_json(state.program.account_notifications, context, value)
-      |> Account.enrich_notification(state.program.idl)
-
-    Estuary.Dispatcher.broadcast(notification)
-
+    Pipeline.submit(:account, state.program.account_notifications, context, value)
     {:ok, state}
   end
 
@@ -167,12 +160,7 @@ defmodule Estuary.WebSocket do
          %{"params" => %{"result" => %{"context" => context, "value" => value}}},
          state
        ) do
-    notification =
-      Notification.Logs.from_json(context, value)
-      |> Event.enrich_notification(state.program.idl)
-
-    Estuary.Dispatcher.broadcast(notification)
-
+    Pipeline.submit(:logs, value["signature"], context, value)
     {:ok, state}
   end
 
@@ -180,12 +168,7 @@ defmodule Estuary.WebSocket do
          %{"params" => %{"result" => %{"context" => context, "value" => value}}},
          state
        ) do
-    notification =
-      Notification.Program.from_json(context, value)
-      |> Account.enrich_notification(state.program.idl)
-
-    Estuary.Dispatcher.broadcast(notification)
-
+    Pipeline.submit(:program, value["pubkey"], context, value)
     {:ok, state}
   end
 

@@ -1,7 +1,10 @@
 defmodule Estuary.Sink.Impl.Sqs do
   @behaviour Estuary.Sink
 
+  alias Estuary.Envelope
   alias Estuary.Validation
+
+  @max_batch 10
 
   @rules %{
     "queue_url" => [required: true, type: :string, url: true],
@@ -20,9 +23,7 @@ defmodule Estuary.Sink.Impl.Sqs do
   end
 
   @impl true
-  def handle_event(notification, state) do
-    message = Jason.encode!(notification)
-
+  def handle_event(%Envelope{json: message}, state) do
     state.queue_url
     |> ExAws.SQS.send_message(message)
     |> ExAws.request(state.request_opts)
@@ -30,6 +31,28 @@ defmodule Estuary.Sink.Impl.Sqs do
       {:ok, _resp} -> {:ok, state}
       {:error, reason} -> {:error, reason, state}
     end
+  end
+
+  @impl true
+  def handle_batch(envelopes, state) do
+    envelopes
+    |> Enum.chunk_every(@max_batch)
+    |> Enum.reduce_while({:ok, state}, fn chunk, acc ->
+      entries =
+        chunk
+        |> Enum.with_index()
+        |> Enum.map(fn {envelope, idx} ->
+          [id: Integer.to_string(idx), message_body: envelope.json]
+        end)
+
+      state.queue_url
+      |> ExAws.SQS.send_message_batch(entries)
+      |> ExAws.request(state.request_opts)
+      |> case do
+        {:ok, _resp} -> {:cont, acc}
+        {:error, reason} -> {:halt, {:error, reason, state}}
+      end
+    end)
   end
 
   defp compile_request_opts(opts) do

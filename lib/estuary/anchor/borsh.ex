@@ -91,7 +91,8 @@ defmodule Estuary.Anchor.Borsh do
   defp decode_type(_data, "bytes", _), do: {:error, :truncated_bytes}
 
   defp decode_type(<<pubkey::binary-size(32), rest::binary>>, type, _types)
-       when type in ["publicKey", "pubkey"], do: {:ok, Base58.encode(pubkey), rest}
+       when type in ["publicKey", "pubkey"],
+       do: {:ok, Base58.encode(pubkey), rest}
 
   defp decode_type(bin, %{"vec" => elem_type}, types) do
     with {:ok, len, body} <- take_u32(bin) do

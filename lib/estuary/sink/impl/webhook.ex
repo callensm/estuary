@@ -1,6 +1,7 @@
 defmodule Estuary.Sink.Impl.Webhook do
   @behaviour Estuary.Sink
 
+  alias Estuary.Envelope
   alias Estuary.Validation
 
   @rules %{
@@ -22,13 +23,15 @@ defmodule Estuary.Sink.Impl.Webhook do
   end
 
   @impl true
-  def handle_event(notification, state) do
-    body = Jason.encode!(notification)
+  def handle_event(%Envelope{json: payload}, state) do
     options = [:with_body, {:recv_timeout, state.timeout}, {:connect_timeout, state.timeout}]
 
-    case :hackney.post(state.url, state.headers, body, options) do
+    case :hackney.post(state.url, state.headers, payload, options) do
       {:ok, status, _headers, _body} when status in 200..299 ->
         {:ok, state}
+
+      {:ok, status, _headers, body} when status in 400..499 and status not in [408, 429] ->
+        {:error, {:permanent, {:unexpected_status, status, body}}, state}
 
       {:ok, status, _headers, body} ->
         {:error, {:unexpected_status, status, body}, state}

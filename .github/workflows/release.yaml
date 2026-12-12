@@ -17,6 +17,22 @@ env:
   MIX_ENV: prod
 
 jobs:
+  verify:
+    name: Verify Tags
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Mix Version Comparison
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MIX_VERSION="$(sed -nE 's/^[[:space:]]*version:[[:space:]]*"([^"]+)".*/\1/p' mix.exs | head -n1)"
+          if [ "$TAG_VERSION" != "$MIX_VERSION" ]; then
+            echo "::error file=mix.exs::Tag ${GITHUB_REF_NAME} needs version \"${TAG_VERSION}\" in mix.exs, found\"${MIX_VERSION}\"."
+            exit 1
+          fi
+          echo "Tag comparison matches on ${TAG_VERSION}."
+
   build:
     strategy:
       fail-fast: false
@@ -38,6 +54,7 @@ jobs:
             target: aarch64-apple-darwin
 
     name: Build ${{ matrix.os }}-${{ matrix.arch }}
+    needs: verify
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -89,6 +106,7 @@ jobs:
 
   docker:
     name: Docker Build and Publish
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

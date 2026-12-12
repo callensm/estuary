@@ -1,9 +1,11 @@
 build:
     mix deps.get && mix compile --warnings-as-errors
 
+fmt:
+    mix format
 
 lint:
-    mix dialyzer && mix credo
+    mix format --check-formatted && mix credo && mix dialyzer
 
 test:
     mix test --no-start

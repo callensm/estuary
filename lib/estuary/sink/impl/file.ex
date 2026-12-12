@@ -1,6 +1,7 @@
 defmodule Estuary.Sink.Impl.File do
   @behaviour Estuary.Sink
 
+  alias Estuary.Envelope
   alias Estuary.Validation
 
   @rules %{
@@ -24,9 +25,11 @@ defmodule Estuary.Sink.Impl.File do
   end
 
   @impl true
-  def handle_event(notification, %{io: io} = state) do
-    line = Jason.encode!(notification)
-    IO.write(io, line <> "\n")
+  def handle_event(%Envelope{} = envelope, state), do: handle_batch([envelope], state)
+
+  @impl true
+  def handle_batch(envelopes, %{io: io} = state) do
+    IO.write(io, Enum.map(envelopes, &[&1.json, ?\n]))
     {:ok, state}
   end
 

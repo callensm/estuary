@@ -1,6 +1,10 @@
 defmodule Estuary.Sink.Impl.Stdout do
   @behaviour Estuary.Sink
 
+  alias Estuary.Envelope
+  alias Estuary.Notification.Account
+  alias Estuary.Notification.Logs
+  alias Estuary.Notification.Program
   alias Estuary.Validation
 
   @rules %{
@@ -18,21 +22,22 @@ defmodule Estuary.Sink.Impl.Stdout do
   end
 
   @impl true
-  def handle_event(notification, %{format: "pretty"} = state) do
+  def handle_event(%Envelope{notification: notification}, %{format: "pretty"} = state) do
     IO.puts(pretty(notification))
     {:ok, state}
   end
 
-  def handle_event(notification, state) do
-    notification
-    |> Jason.encode!()
-    |> IO.puts()
-
+  def handle_event(%Envelope{json: json}, state) do
+    IO.puts(json)
     {:ok, state}
   end
 
-  defp pretty(notification) do
-    "[slot #{notification.slot}] #{notification.signature} " <>
-      "error=#{inspect(notification.error)} invocations=#{length(notification.invocations)}"
+  defp pretty(%Account{} = n), do: "[slot #{n.slot}] account #{n.pubkey} owner=#{n.owner}"
+
+  defp pretty(%Logs{} = n) do
+    "[slot #{n.slot}] logs #{n.signature} " <>
+      "error=#{inspect(n.error)} invocations=#{length(n.invocations)}"
   end
+
+  defp pretty(%Program{} = n), do: "[slot #{n.slot}] program account #{n.pubkey} owner=#{n.owner}"
 end

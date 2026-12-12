@@ -1,6 +1,7 @@
 defmodule Estuary.Sink.Impl.Rabbitmq do
   @behaviour Estuary.Sink
 
+  alias Estuary.Envelope
   alias Estuary.Validation
 
   @rules %{
@@ -50,8 +51,7 @@ defmodule Estuary.Sink.Impl.Rabbitmq do
   end
 
   @impl true
-  def handle_event(notification, state) do
-    payload = Jason.encode!(notification)
+  def handle_event(%Envelope{json: payload}, state) do
     %{exchange: exchange, routing_key: routing_key} = state.target
 
     case AMQP.Basic.publish(state.chan, exchange, routing_key, payload, persistent: true) do

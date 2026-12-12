@@ -10,6 +10,7 @@ defmodule Estuary.MixProject do
       deps: deps(),
       aliases: aliases(),
       releases: releases(),
+      dialyzer: [plt_local_path: "priv/plts", plt_core_path: "priv/plts"],
       license: ["Apache-2.0"]
     ]
   end

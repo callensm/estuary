@@ -4,7 +4,7 @@ defmodule Estuary.MixProject do
   def project do
     [
       app: :estuary,
-      version: "0.2.4",
+      version: "0.2.5",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
